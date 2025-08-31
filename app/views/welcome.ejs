@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Welcome to Messenger</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/public/css/welcome.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="welcome-container">
+      <div>
+        <div class="welcome-message">
+          Привет, незнакомец!
+          <a class="enter" data-bs-toggle="modal" data-bs-target="#loginModal">Войди</a>
+          или
+          <a class="enter" data-bs-toggle="modal" data-bs-target="#registerModal"
+            >зарегистрируйся</a
+          >, чтобы начать пользоваться мессенджером.
+        </div>
+        <div id="error" class="alert alert-danger <%= error ? '' : 'd-none' %>"><%= error %></div>
+      </div>
+    </div>
+
+    <!-- Modal for Login -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Вход</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <form id="loginForm">
+              <!-- CSRF Token - ОТДЕЛЬНОЕ скрытое поле -->
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="loginEmail" class="form-label">Email</label>
+                <input type="email" class="form-control" id="loginEmail" name="email" required/>
+              </div>
+              <div class="mb-3">
+                <label for="loginPassword" class="form-label">Пароль</label>
+                <input type="password" class="form-control" id="loginPassword" name="password" required
+                />
+              </div>
+              <div id="loginError" class="alert alert-danger" style="display: none"></div>
+              <button type="submit" class="btn btn-primary">Войти</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Registration -->
+    <div class="modal fade" id="registerModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Регистрация</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <form id="registerForm">
+              <!-- CSRF Token - ОТДЕЛЬНОЕ скрытое поле -->
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="registerEmail" class="form-label">Email</label>
+                <input type="email" class="form-control" id="registerEmail" name="email" required/>
+              </div>
+              <div class="mb-3">
+                <label for="registerUsername" class="form-label"
+                  >Имя пользователя (опционально)</label
+                >
+                <input type="text" class="form-control" id="registerUsername" name="username"
+                />
+              </div>
+              <div class="mb-3">
+                <label for="registerPassword" class="form-label">Пароль</label>
+                <input type="password" class="form-control" id="registerPassword" name="password" required/>
+              </div>
+              <div id="registerError" class="alert alert-danger" style="display: none"></div>
+              <button type="submit" class="btn btn-primary">
+                Зарегистрироваться
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Обработка формы логина
+      document.getElementById("loginForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("loginEmail").value;
+          const password = document.getElementById("loginPassword").value;
+          const csrfToken = document.querySelector('#loginForm input[name="_csrf"]').value;
+          const errorDiv = document.getElementById("loginError");
+
+          try {
+            const response = await fetch("/api/login", {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+              },
+              body: JSON.stringify({ 
+                email, 
+                password,
+                _csrf: csrfToken              
+              }),
+            });
+            const result = await response.json();
+            if (result.error) {
+              errorDiv.textContent = result.error;
+              errorDiv.style.display = "block";
+            } else {
+              errorDiv.style.display = "none";
+              window.location.href = "/dashboard";
+            }
+          } catch (error) {
+            errorDiv.textContent = error.message;
+            errorDiv.style.display = "block";
+          }
+        });
+
+      // Обработка формы регистрации
+      document.getElementById("registerForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("registerEmail").value;
+          const username = document.getElementById("registerUsername").value;
+          const password = document.getElementById("registerPassword").value;
+           const csrfToken = document.querySelector('#registerForm input[name="_csrf"]').value;
+          const errorDiv = document.getElementById("registerError");
+
+          try {
+            const response = await fetch("/api/register", {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+             },
+              body: JSON.stringify({ 
+                email, 
+                username, 
+                password,
+                _csrf: csrfToken
+              }),
+            });
+            console.log('Response status:', response.status)
+            const result = await response.json();
+            console.log('Register response:', result);
+            if (result.error) {
+              errorDiv.textContent = result.error;
+              errorDiv.style.display = "block";
+            } else {
+              errorDiv.style.display = "none";
+              console.log('Redirecting to /dashboard');
+              window.location.href = "/dashboard";
+            }
+          } catch (error) {
+            console.error('Fetch error:', error);
+            errorDiv.textContent = 'Network error or server unavailable';
+            errorDiv.style.display = "block";
+          }
+        });
+
+        // Обновляем CSRF токен при открытии модальных окон
+      document.addEventListener('show.bs.modal', function (event) {
+        const csrfToken = '<%= csrfToken %>';
+        const forms = event.target.querySelectorAll('form');
+        forms.forEach(form => {
+          const csrfInput = form.querySelector('input[name="_csrf"]');
+          if (csrfInput) {
+            csrfInput.value = csrfToken;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

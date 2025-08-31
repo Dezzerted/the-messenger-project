@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Messenger - Dashboard</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/css/dashboard.css" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>" type="image/svg+xml">
+  </head>
+  <body>
+    <div class="container-fluid h-100">
+      <div class="row h-100">
+        <!-- Левый отсек: поиск, контакты, создание группового чата -->
+        <div class="col-md-3 bg-light p-3 left-panel">
+          <div class="mb-6">
+            <h2>Поиск контактов</h2>
+            <input type="text" id="searchInput" class="form-control" placeholder="Поиск пользователей..."/>
+            <div id="searchResults" class="mt-2"></div>
+          </div>
+          <div class="mb-6">
+            <h2>Контакты</h2>
+            <ul id="contactsList" class="list-group"></ul>
+          </div>
+          <div class="mb-3">
+            <h2>Групповые чаты</h2>
+            <ul id="group-chats-list" class="list-group"></ul>
+            <button class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#createChatModal">
+              Создать групповой чат
+            </button>
+          </div>
+        </div>
+        <!-- Основное окно -->
+        <div class="col-md-7 p-3 main-content">
+          <div class="chat-panel">
+            <!-- Заголовок чата -->
+            <div id="chat-header" class="chat-header">
+              <h3 id="chat-title">Выберите контакт или групповой чат</h3>
+            </div>
+            <!-- Список сообщений -->
+            <div id="chat-messages" class="chat-messages">
+              <!-- Сообщения будут добавляться динамически -->
+            </div>
+            <!-- Поле ввода и кнопка отправки -->
+            <div class="chat-input-container">
+              <input type="text" id="chat-input" placeholder="Введите сообщение..." disabled/>
+              <button id="send-message-btn" disabled>
+                <img src="/buttons-icons/send-message.png" alt="Send" class="send-icon"/>
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- Правый отсек: меню -->
+        <div class="col-md-2 bg-light p-3 right-panel">
+          <h2>Меню</h2>
+          <ul class="menu-links">
+            <li>
+              <a href="#" class="nav-link" id="profileLink" data-bs-toggle="modal" data-bs-target="#profileModal">Профиль</a>
+            </li>
+            <li>
+              <a href="#" class="nav-link" id="settingsLink" data-bs-toggle="modal" data-bs-target="#settingsModal">Настройки</a>
+            </li>
+            <li>
+              <a href="#" class="nav-link" id="logoutLink">Выход</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно для профиля -->
+    <div class="modal fade" id="profileModal" tabindex="-1" aria-labelledby="profileModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="profileModalLabel">Профиль</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="profileContent">
+            <!-- Данные профиля загружаются динамически -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно для настроек -->
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="settingsModalLabel">Настройки</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Текущий аватар -->
+            <div class="text-center mb-3">
+              <img id="currentAvatar" src="/avatars/default.png" alt="Avatar" class="rounded-circle" style="width: 100px; height: 100px"/>
+            </div>
+            <!-- Изменение аватара -->
+            <form id="avatarForm" enctype="multipart/form-data">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="avatarInput" class="form-label">Редактирование аватара</label>
+                <input type="file" id="avatarInput" name="avatar" class="form-control" accept="image/jpeg,image/png"/>
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Загрузить аватар
+              </button>
+              <button type="button" id="removeAvatarButton" class="btn btn-danger">
+                Удалить аватар
+              </button>
+            </form>
+            <div id="avatarError" class="alert alert-danger mt-3" style="display: none"></div>
+            <!-- Изменение никнейма -->
+            <form id="usernameForm" class="mt-4">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="usernameInput" class="form-label">Редактирование никнейма</label>
+                <div id="usernameCurrent" class="mt-2" style="display: block"></div>
+                <div id="usernameSuccess" class="mt-2" style="display: none"></div>
+                <input type="text" id="usernameInput" class="form-control" placeholder="Введи новый никнейм"
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Сменить никнейм
+              </button>
+            </form>
+            <div
+              id="usernameError"
+              class="alert alert-danger mt-3"
+              style="display: none"
+            ></div>
+            <!-- Видимость email -->
+            <div id="emailVisibilitySection" class="mt-4" style="display: none">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="form-check form-switch">
+                <input type="checkbox" id="hideEmail" class="form-check-input"/>
+                <label for="hideEmail" class="form-check-label">Скрыть e-mail</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно для создания группового чата -->
+    <div class="modal fade" id="createChatModal" tabindex="-1" aria-labelledby="createChatModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="createChatModalLabel">
+              Создать групповой чат
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <form id="create-chat-form">
+              <div class="mb-3">
+                <label for="chat-name" class="form-label">Имя группового чата</label>
+                <input type="text" class="form-control" id="chat-name" placeholder="Введи имя группового чата..."
+                />
+              </div>
+              <div class="mb-3">
+                <label for="chat-users" class="form-label"
+                  >Поиск пользователей</label
+                >
+                <input type="text" class="form-control" id="chat-users" placeholder="Введите никнейм или e-mail..."/>
+                <div id="chat-user-results" class="mt-2 search-results"></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Вы выбрали следующих пользователей для группового чата:</label>
+                <ul id="selected-users" class="list-group"></ul>
+              </div>
+              <div id="create-chat-error" class="text-danger" style="display: none"></div>
+              <button type="submit" class="btn btn-primary">Создать</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>window.userId = "<%- userId %>"</script>
+    <script type="module" src="/js/dashboard/main.js"></script>
+    <script>
+      </script>
+  </body>
+</html>

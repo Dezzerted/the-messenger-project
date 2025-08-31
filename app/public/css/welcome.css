@@ -1,0 +1,27 @@
+div.welcome-container {
+    display: flex !important; 
+    justify-content: center !important;
+    align-items: center !important;
+    height: 100vh !important;
+    text-align: center !important;
+    background-color: #f8f9fa !important;
+}
+
+div.welcome-message {
+    font-size: 2rem !important;
+    margin-bottom: 20px !important;
+}
+
+.enter {
+    text-decoration: none;
+    font-weight: bold !important;
+    color: #007bff !important;
+    cursor: pointer !important;
+    transition: font-size 0.3s ease !important;
+}
+
+.enter:hover {
+    text-decoration: underline !important;
+    color: #0056b3 !important;
+    font-size: 40px !important;
+}
